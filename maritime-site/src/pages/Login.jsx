@@ -49,14 +49,16 @@ function Login({ onBack, onLogin }) {
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
+  // UPDATED: No special characters, exactly 8 digits[cite: 1]
   const validatePassword = (pass) => {
-    const regex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{10,}$/;
+    const regex = /^\d{8}$/;
     return regex.test(pass);
   };
 
   const handleNextStep = () => {
-    const { firstName, middleName, lastName, gender, civilStatus, srn, nationality, birthDate, birthPlace } = formData;
-    if (!firstName || !middleName || !lastName || !gender || !civilStatus || !srn || !nationality || !birthDate || !birthPlace) {
+    const { firstName, lastName, gender, civilStatus, srn, nationality, birthDate, birthPlace } = formData;
+    // UPDATED: middleName is no longer required in the validation check[cite: 1]
+    if (!firstName || !lastName || !gender || !civilStatus || !srn || !nationality || !birthDate || !birthPlace) {
       setErrorMessage("Please fill out all required fields marked with * before proceeding.");
       setShowErrorModal(true);
       return;
@@ -108,8 +110,9 @@ function Login({ onBack, onLogin }) {
         setShowErrorModal(true);
         return;
       }
+      // UPDATED: Password requirement message[cite: 1]
       if (!validatePassword(formData.password)) {
-        setErrorMessage("Password must be at least 10 characters with Uppercase, Lowercase, Number, and Special Character.");
+        setErrorMessage("Password must be exactly 8 digits and contain no special characters.");
         setShowErrorModal(true);
         return;
       }
@@ -153,7 +156,7 @@ function Login({ onBack, onLogin }) {
         }
     } else if (authMode === 'resetPassword') {
         if (!validatePassword(formData.password)) {
-            setErrorMessage("New password must meet security requirements.");
+            setErrorMessage("New password must be exactly 8 digits.");
             setShowErrorModal(true);
             return;
         }
@@ -267,7 +270,6 @@ function Login({ onBack, onLogin }) {
         <div style={{ ...cardStyle, position: 'relative', zIndex: 1 }}>
           <div style={{ flex: 1, padding: isMobile ? '40px 25px' : '60px', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
             
-            {/* BACK TO WEBSITE BUTTON */}
             <button 
               onClick={onBack}
               style={{ 
@@ -320,7 +322,7 @@ function Login({ onBack, onLogin }) {
                   <div>
                     <label style={labelStyle}>New Password {requiredStar}</label>
                     <div style={{ position: 'relative' }}>
-                        <input type={showRegPassword ? "text" : "password"} name="password" placeholder="Min. 10 chars" style={inputStyle} value={formData.password} onChange={handleChange} required />
+                        <input type={showRegPassword ? "text" : "password"} name="password" placeholder="8 digits" style={inputStyle} value={formData.password} onChange={handleChange} required />
                         <span onClick={() => setShowRegPassword(!showRegPassword)} style={{ position: 'absolute', right: '15px', top: '50%', transform: 'translateY(-50%)', cursor: 'pointer', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>{showRegPassword ? 'HIDE' : 'SHOW'}</span>
                     </div>
                   </div>
@@ -339,7 +341,8 @@ function Login({ onBack, onLogin }) {
                     <>
                       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: '15px' }}>
                         <div><label style={labelStyle}>First Name {requiredStar}</label><input type="text" name="firstName" placeholder="First Name" style={inputStyle} value={formData.firstName} onChange={handleChange} /></div>
-                        <div><label style={labelStyle}>Middle Name {requiredStar}</label><input type="text" name="middleName" placeholder="Middle Name" style={inputStyle} value={formData.middleName} onChange={handleChange} /></div>
+                        {/* UPDATED: Removed requiredStar from Middle Name label[cite: 1] */}
+                        <div><label style={labelStyle}>Middle Name</label><input type="text" name="middleName" placeholder="Middle Name" style={inputStyle} value={formData.middleName} onChange={handleChange} /></div>
                         <div><label style={labelStyle}>Last Name {requiredStar}</label><input type="text" name="lastName" placeholder="Last Name" style={inputStyle} value={formData.lastName} onChange={handleChange} /></div>
                       </div>
                       <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: '15px' }}>
@@ -379,7 +382,7 @@ function Login({ onBack, onLogin }) {
                         <div>
                             <label style={labelStyle}>Password {requiredStar}</label>
                             <div style={{ position: 'relative' }}>
-                                <input type={showRegPassword ? "text" : "password"} name="password" placeholder="Min. 10 chars" style={inputStyle} value={formData.password} onChange={handleChange} required />
+                                <input type={showRegPassword ? "text" : "password"} name="password" placeholder="8 digits" style={inputStyle} value={formData.password} onChange={handleChange} required />
                                 <span onClick={() => setShowRegPassword(!showRegPassword)} style={{ position: 'absolute', right: '15px', top: '50%', transform: 'translateY(-50%)', cursor: 'pointer', color: 'rgba(255,255,255,0.4)', fontSize: '0.8rem' }}>{showRegPassword ? 'HIDE' : 'SHOW'}</span>
                             </div>
                         </div>

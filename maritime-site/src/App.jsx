@@ -52,6 +52,9 @@ function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(localStorage.getItem('isLoggedIn') === 'true');
   const [userName, setUserName] = useState(localStorage.getItem('userName') || '');
   const [userRole, setUserRole] = useState(localStorage.getItem('userRole') || 'guest');
+  
+  // Mahahalagang state para sa Header profile display
+  const [userData, setUserData] = useState(JSON.parse(localStorage.getItem('userData')) || null);
 
   // ANIMATION LOGIC: Intersection Observer for Scroll Reveal
   useEffect(() => {
@@ -83,22 +86,29 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // HANDLE LOGIN: Triggered after backend validation in Login.jsx
-  const handleLogin = (userData) => {
-    const user = userData.name;
-    const role = userData.role; // 'admin' or 'user'
+  /**
+   * HANDLE LOGIN: Tinatawag ito kapag success ang login sa Login.jsx
+   * Sinisiguro nito na ang data object ay may firstName at lastName
+   */
+  const handleLogin = (data) => {
+    // Kinukuha ang name (para sa Sidebar) at role
+    const user = data.name || `${data.firstName} ${data.lastName}`;
+    const role = data.role; // 'admin' o 'user'
 
     setIsLoggedIn(true);
     setUserName(user);
     setUserRole(role);
+    setUserData(data); // Sine-save ang buong user object para sa Header[cite: 2]
     
-    // Redirect logic based on role
+    // Redirect logic base sa role
     const targetPage = role === 'admin' ? 'admin-dashboard' : 'dashboard';
     setCurrentPage(targetPage); 
 
+    // Persistence: Sine-save sa LocalStorage para hindi mawala kapag ni-refresh
     localStorage.setItem('isLoggedIn', 'true');
     localStorage.setItem('userName', user);
     localStorage.setItem('userRole', role);
+    localStorage.setItem('userData', JSON.stringify(data)); 
     localStorage.setItem('currentPage', targetPage);
   };
 
@@ -106,8 +116,9 @@ function App() {
     setIsLoggedIn(false);
     setUserName('');
     setUserRole('guest');
+    setUserData(null);
     setCurrentPage('home'); 
-    localStorage.clear();
+    localStorage.clear(); // Nililinis ang lahat ng session data
   };
 
   const handleEnrollAction = () => {
@@ -131,13 +142,14 @@ function App() {
     { q: "Do you offer online or blended learning?", a: "We offer blended learning for theoretical modules, while practical assessments are on-site." }
   ];
 
-  // LOGIN PAGE OVERLAY
+  // Kapag ang user ay nasa Login page at hindi pa naka-log in
   if (currentPage === 'login' && !isLoggedIn) {
     return <Login onLogin={handleLogin} onBack={() => navigateTo('home')} />;
   }
 
   return (
     <>
+      {/* HEADER: Dito ipinapasa ang userData para maipakita ang pangalan[cite: 2] */}
       <Header 
         isMenuOpen={isMenuOpen} 
         toggleMenu={toggleMenu} 
@@ -146,11 +158,12 @@ function App() {
         userType={isLoggedIn ? userRole : 'guest'} 
         onLogout={handleLogout}
         onBack={() => navigateTo('home')}
+        user={userData} 
       />
 
       <div className="wrapper" style={{ position: 'relative', display: 'flex' }}>
         
-        {/* SIDEBAR: Only visible when logged in */}
+        {/* SIDEBAR: Lumalabas lang kapag naka-login */}
         {isLoggedIn && (
             <Sidebar 
               navigateTo={navigateTo} 
@@ -163,7 +176,7 @@ function App() {
 
         <main style={{ width: '100%', flex: 1 }}>
           
-          {/* PUBLIC PAGES (Accessible by all if not logged in, or selected specifically) */}
+          {/* PUBLIC PAGES */}
           {currentPage === 'about' && <About onBack={() => navigateTo('home')} />}
           {currentPage === 'contact' && <Contact onBack={() => navigateTo('home')} isPage={true} />}
           {currentPage === 'courses' && (
@@ -209,7 +222,7 @@ function App() {
 
             </div>
           ) : (
-            /* GUEST/HOME VIEW (Only if not logged in) */
+            /* GUEST/HOME VIEW (Lumalabas lang kung naka-logout) */
             <div className="guest-view">
               {currentPage === 'home' && (
                 <>
@@ -222,7 +235,7 @@ function App() {
                     <div className="hero-content">
                       <span style={{letterSpacing: '3px', fontWeight: 800, color: '#ffccd5', textTransform: 'uppercase'}}>#BeAMaritimePro</span>
                       <h1>Shaping the Next Gen of Maritime Professionals</h1>
-                      <p style={{fontSize: '1.2rem', opacity: 0.9, marginBottom: '30px', maxWidth: '700px'}}>
+                      <p style={{fontSize: '1.2rem', opacity: 0.9, marginBottom: '30px', maxWidth: '700px', color: 'white'}}>
                         Grandline Maritime Training and Development Center Inc. sets sail toward your maritime career with MARINA accredited programs.
                       </p>
                       <button className="btn-primary" onClick={() => navigateTo('courses')}>
@@ -231,6 +244,7 @@ function App() {
                     </div>
                   </header>
 
+                  {/* Section: Who We Are */}
                   <section className="section reveal" style={{background: 'white'}}>
                     <span style={{color: 'var(--primary)', fontWeight: 800, letterSpacing: '2px'}}>WHO WE ARE</span>
                     <h2 className="section-title">Navigating Excellence Since 2010</h2>
@@ -240,6 +254,7 @@ function App() {
                     <button className="btn-primary" style={{marginTop: '20px'}} onClick={() => navigateTo('about')}>Read Our Full Story</button>
                   </section>
 
+                  {/* Section: Featured Programs */}
                   <section className="section reveal" style={{background: '#f9f9f9'}}>
                     <div style={{textAlign: 'center', marginBottom: '40px'}}>
                       <h2 className="section-title" style={{textAlign: 'center'}}>Featured Programs</h2>
@@ -296,33 +311,33 @@ function App() {
                   {/* PREVIEW SECTION */}
                   <section className="section reveal" style={{ background: '#fff', borderTop: '1px solid #eee' }}>
                     <div style={{ textAlign: 'center', marginBottom: '60px' }}>
-                      <h2 style={{ fontFamily: 'Montserrat', fontSize: 'clamp(2rem, 4vw, 3.5rem)', fontWeight: 900, color: 'var(--navy)' }}>Advanced Learning Platform</h2>
-                      <h3 style={{ fontSize: '1.2rem', color: 'var(--primary)', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px' }}>Set Sail for Mastery</h3>
+                      <h2 style={{ fontFamily: 'Montserrat', fontSize: 'clamp(2rem, 4vw, 3.5rem)', fontWeight: 900, color: '#0d1321' }}>Advanced Learning Platform</h2>
+                      <h3 style={{ fontSize: '1.2rem', color: '#d90429', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '2px' }}>Set Sail for Mastery</h3>
                     </div>
 
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '50px', alignItems: 'center', justifyContent: 'center', maxWidth: '1200px', margin: '0 auto' }}>
-                      <div style={{ flex: '1', minWidth: '320px', height: '400px', background: 'var(--navy)', borderRadius: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', color: 'white', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative', overflow: 'hidden' }}>
-                        <span style={{zIndex: 2, fontWeight: 800}}>PLATFORM PREVIEW VIDEO</span>
-                        <div style={{position: 'absolute', inset: 0, background: 'var(--primary)', opacity: 0.1}}></div>
+                      <div style={{ flex: '1', minWidth: '320px', height: '400px', background: '#0d1321', borderRadius: '30px', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', color: 'white', boxShadow: '0 20px 40px rgba(0,0,0,0.2)', position: 'relative', overflow: 'hidden' }}>
+                        <span style={{zIndex: 2, fontWeight: 800, color: 'white', textAlign: 'center'}}>PLATFORM PREVIEW VIDEO</span>
+                        <div style={{position: 'absolute', inset: 0, background: '#d90429', opacity: 0.1}}></div>
                       </div>
 
                       <div style={{ flex: '1', minWidth: '320px' }}>
                         <ul style={{ listStyle: 'none', padding: 0, marginBottom: '40px' }}>
-                          <li style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '15px' }}>
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Adaptive learning that moves at your pace
+                          <li style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '15px', color: '#333' }}>
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d90429" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Adaptive learning that moves at your pace</span>
                           </li>
-                          <li style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '15px' }}>
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Real-time progress tracking and insights
+                          <li style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '15px', color: '#333' }}>
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d90429" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Real-time progress tracking and insights</span>
                           </li>
-                          <li style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '15px' }}>
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            Hands-on, interactive assessments
+                          <li style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '15px', color: '#333' }}>
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d90429" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>Hands-on, interactive assessments</span>
                           </li>
-                          <li style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '15px' }}>
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            24/7 support from seasoned instructors
+                          <li style={{ marginBottom: '20px', fontSize: '1.1rem', display: 'flex', alignItems: 'center', gap: '15px', color: '#333' }}>
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#d90429" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span>24/7 support from seasoned instructors</span>
                           </li>
                         </ul>
                         <button className="btn-primary" onClick={() => navigateTo('courses')}>
@@ -361,10 +376,10 @@ function App() {
                           ></iframe>
                         </div>
 
-                        <div style={{ flex: '1', padding: '40px', display: 'flex', flexDirection: 'column', justifyContent: 'center', background: 'var(--navy)', color: 'white' }}>
+                        <div style={{ flex: '1', padding: '40px', display: 'flex', flexDirection: 'column', justifyContent: 'center', background: '#0d1321', color: 'white' }}>
                           <div style={{ marginBottom: '30px' }}>
-                            <h3 style={{ color: 'var(--primary)', marginBottom: '10px', fontSize: '1.5rem' }}>Main Training Center</h3>
-                            <p style={{ opacity: 0.9, lineHeight: '1.6' }}>
+                            <h3 style={{ color: '#d90429', marginBottom: '10px', fontSize: '1.5rem' }}>Main Training Center</h3>
+                            <p style={{ opacity: 0.9, lineHeight: '1.6', color: 'white' }}>
                               UNIT 307-310 3rd Floor TM KALAW CENTER BLDG <br/>
                               667 TM KALAW ST. Ermita, Manila, 1000 <br/>
                               Philippines
@@ -373,12 +388,12 @@ function App() {
                           
                           <div style={{ display: 'flex', gap: '15px', marginBottom: '30px' }}>
                              <div style={{ background: 'rgba(255,255,255,0.1)', padding: '15px', borderRadius: '15px', flex: 1 }}>
-                               <span style={{ display: 'block', fontWeight: 800, color: 'var(--primary)' }}>Monday - Friday</span>
-                               <span style={{ fontSize: '0.9rem' }}>8:00 AM - 5:00 PM</span>
+                               <span style={{ display: 'block', fontWeight: 800, color: '#d90429' }}>Monday - Friday</span>
+                               <span style={{ fontSize: '0.9rem', color: 'white' }}>8:00 AM - 5:00 PM</span>
                              </div>
                              <div style={{ background: 'rgba(255,255,255,0.1)', padding: '15px', borderRadius: '15px', flex: 1 }}>
-                               <span style={{ display: 'block', fontWeight: 800, color: 'var(--primary)' }}>Saturday</span>
-                               <span style={{ fontSize: '0.9rem' }}>9:00 AM - 12:00 PM</span>
+                               <span style={{ display: 'block', fontWeight: 800, color: '#d90429' }}>Saturday</span>
+                               <span style={{ fontSize: '0.9rem', color: 'white' }}>9:00 AM - 12:00 PM</span>
                              </div>
                           </div>
 

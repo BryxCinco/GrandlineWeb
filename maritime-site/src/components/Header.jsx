@@ -9,11 +9,37 @@ function Header({
   onBack, 
   userType = 'guest', 
   onLogout,
-  user = { name: 'Brian', email: 'bp.francisco1003@gmail.com' } 
+  user = null // Tinatanggap ang buong userData object mula sa App.jsx[cite: 2]
 }) {
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const isLoginPage = currentPage === 'login';
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+
+  /**
+   * Kinukuha ang pangalan base sa grandline_db structure[cite: 7]
+   * Sinisiguro nito na kahit anong case (firstName/firstname) ay mababasa.
+   */
+  const getFullName = () => {
+    if (user) {
+      // 1. Check ang camelCase (firstName) mula sa SQL structure[cite: 7]
+      const fName = user.firstName || user.firstname;
+      const lName = user.lastName || user.lastname;
+
+      if (fName && lName) {
+        return `${fName} ${lName}`;
+      }
+      
+      // 2. Fallback sa 'name' column kung sakaling Admin ang naka-login[cite: 7]
+      if (user.name) return user.name;
+      
+      // 3. Last fallback sa username
+      if (user.username) return user.username;
+    }
+    return 'Guest User';
+  };
+
+  const displayName = getFullName();
+  const displayEmail = user?.email || user?.gmail || '';
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth <= 768);
@@ -27,10 +53,12 @@ function Header({
     onLogout();
   };
 
+  const navyBlue = '#001d3d';
+
   const menuLinkStyle = {
     display: 'block',
     padding: '12px 0',
-    color: '#001d3d',
+    color: navyBlue,
     textDecoration: 'none',
     fontWeight: '800',
     fontSize: '1.05rem',
@@ -39,6 +67,17 @@ function Header({
     transition: 'all 0.3s ease',
     cursor: 'pointer',
     borderBottom: '1px solid #f0f0f0'
+  };
+
+  const desktopNavBtnStyle = {
+    background: 'none',
+    border: 'none',
+    color: navyBlue,
+    fontWeight: '800',
+    fontSize: '1rem',
+    cursor: 'pointer',
+    padding: '10px 15px',
+    transition: 'opacity 0.3s ease'
   };
 
   const isInternalUser = userType === 'user' || userType === 'admin' || userType === 'student';
@@ -62,7 +101,6 @@ function Header({
         transition: 'padding 0.4s ease'
       }}>
         
-        {/* LOGO SECTION */}
         <div 
           className="logo-container" 
           onClick={isLoginPage ? onBack : () => navigateTo('home')} 
@@ -104,7 +142,6 @@ function Header({
           </div>
         </div>
         
-        {/* MOBILE TOGGLE BUTTON */}
         {isMobile && !isLoginPage && (
           <button onClick={toggleMenu} style={{ 
             width: '48px', height: '48px', display: 'flex', flexDirection: 'column',
@@ -112,20 +149,19 @@ function Header({
             background: isMenuOpen ? '#d90429' : '#f8f9fa',
             border: 'none', cursor: 'pointer', zIndex: 1001, gap: '6px', transition: '0.3s'
           }}>
-            <span style={{ width: '26px', height: '3px', background: isMenuOpen ? '#fff' : '#001d3d', borderRadius: '4px', transition: '0.3s', transform: isMenuOpen ? 'rotate(45deg) translate(6px, 6px)' : 'none' }}></span>
-            {!isMenuOpen && <span style={{ width: '26px', height: '3px', background: '#001d3d', borderRadius: '4px' }}></span>}
-            <span style={{ width: '26px', height: '3px', background: isMenuOpen ? '#fff' : '#001d3d', borderRadius: '4px', transition: '0.3s', transform: isMenuOpen ? 'rotate(-45deg) translate(6px, -6px)' : 'none' }}></span>
+            <span style={{ width: '26px', height: '3px', background: isMenuOpen ? '#fff' : navyBlue, borderRadius: '4px', transition: '0.3s', transform: isMenuOpen ? 'rotate(45deg) translate(6px, 6px)' : 'none' }}></span>
+            {!isMenuOpen && <span style={{ width: '26px', height: '3px', background: navyBlue, borderRadius: '4px' }}></span>}
+            <span style={{ width: '26px', height: '3px', background: isMenuOpen ? '#fff' : navyBlue, borderRadius: '4px', transition: '0.3s', transform: isMenuOpen ? 'rotate(-45deg) translate(6px, -6px)' : 'none' }}></span>
           </button>
         )}
 
-        {/* DESKTOP NAV LINKS */}
         {!isMobile && !isLoginPage && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '25px' }}>
             {userType === 'guest' ? (
               <>
-                <button onClick={() => navigateTo('home')} className="nav-btn">Home</button>
-                <button onClick={() => navigateTo('about')} className="nav-btn">About</button>
-                <button onClick={() => navigateTo('courses')} className="nav-btn">Courses</button>
+                <button onClick={() => navigateTo('home')} style={desktopNavBtnStyle}>Home</button>
+                <button onClick={() => navigateTo('about')} style={desktopNavBtnStyle}>About</button>
+                <button onClick={() => navigateTo('courses')} style={desktopNavBtnStyle}>Courses</button>
                 <button onClick={() => navigateTo('login')} className="portal-btn" style={{
                    padding: '12px 30px', borderRadius: '50px', background: '#d90429', color: 'white', border: 'none', fontWeight: '900', cursor: 'pointer'
                 }}>PORTAL LOGIN</button>
@@ -133,11 +169,11 @@ function Header({
             ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: '20px', background: '#f8f9fa', padding: '8px 20px', borderRadius: '100px' }}>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontWeight: '900', color: '#001d3d', fontSize: '0.9rem' }}>{user.name}</div>
+                  <div style={{ fontWeight: '900', color: navyBlue, fontSize: '0.9rem' }}>{displayName}</div>
                   <div style={{ fontSize: '0.7rem', fontWeight: '800', color: '#d90429' }}>{userType.toUpperCase()}</div>
                 </div>
-                <div onClick={() => setShowLogoutModal(true)} style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#001d3d', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', cursor: 'pointer' }}>
-                  {user.name.charAt(0)}
+                <div onClick={() => setShowLogoutModal(true)} style={{ width: '40px', height: '40px', borderRadius: '50%', background: navyBlue, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', cursor: 'pointer' }}>
+                  {displayName.charAt(0)}
                 </div>
               </div>
             )}
@@ -145,7 +181,7 @@ function Header({
         )}
       </nav>
 
-      {/* MOBILE MENU DROPDOWN */}
+      {/* MOBILE MENU */}
       <div style={{
         display: isMobile && isMenuOpen ? 'block' : 'none',
         position: 'fixed', top: 0, left: 0, width: '100%', height: '100vh',
@@ -153,55 +189,41 @@ function Header({
       }}>
         {userType !== 'guest' && (
           <div style={{ marginBottom: '30px', padding: '20px', background: '#f8fafc', borderRadius: '20px', display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <div style={{ width: '60px', height: '60px', borderRadius: '50%', background: 'linear-gradient(135deg, #001d3d, #d90429)', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '1.5rem' }}>
-              {user.name.charAt(0)}
+            <div style={{ width: '60px', height: '60px', borderRadius: '50%', background: `linear-gradient(135deg, ${navyBlue}, #d90429)`, color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: '900', fontSize: '1.5rem' }}>
+              {displayName.charAt(0)}
             </div>
             <div>
-              <div style={{ fontWeight: '900', fontSize: '1.2rem', color: '#001d3d' }}>{user.name}</div>
-              <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: '700' }}>{user.email}</div>
+              <div style={{ fontWeight: '900', fontSize: '1.2rem', color: navyBlue }}>{displayName}</div>
+              <div style={{ fontSize: '0.8rem', color: '#64748b', fontWeight: '700' }}>{displayEmail}</div>
             </div>
           </div>
         )}
 
         <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {/* GUEST LINKS ONLY (Home, About, Courses are hidden for logged-in users) */}
           {userType === 'guest' && (
             <>
               <span style={menuLinkStyle} onClick={() => { navigateTo('home'); toggleMenu(); }}>Home</span>
               <span style={menuLinkStyle} onClick={() => { navigateTo('about'); toggleMenu(); }}>About Us</span>
               <span style={menuLinkStyle} onClick={() => { navigateTo('courses'); toggleMenu(); }}>Available Courses</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('faq'); toggleMenu(); }}>Help & FAQ</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('contact'); toggleMenu(); }}>Contact Us</span>
               <button onClick={() => { navigateTo('login'); toggleMenu(); }} style={{ marginTop: '30px', padding: '18px', borderRadius: '15px', background: '#d90429', color: 'white', border: 'none', fontWeight: '900' }}>LOGIN TO PORTAL</button>
             </>
           )}
 
-          {/* STUDENT / USER LINKS */}
           {(userType === 'student' || userType === 'user') && (
             <>
               <span style={menuLinkStyle} onClick={() => { navigateTo('dashboard'); toggleMenu(); }}>Dashboard</span>
               <span style={menuLinkStyle} onClick={() => { navigateTo('my-courses'); toggleMenu(); }}>My Enrollments</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('document-vault'); toggleMenu(); }}>Document Vault</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('certificates'); toggleMenu(); }}>Certificates</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('payments'); toggleMenu(); }}>Payments</span>
               <span style={menuLinkStyle} onClick={() => { navigateTo('profile'); toggleMenu(); }}>My Profile</span>
             </>
           )}
 
-          {/* ADMIN LINKS */}
           {userType === 'admin' && (
             <>
               <span style={menuLinkStyle} onClick={() => { navigateTo('admin-dashboard'); toggleMenu(); }}>Admin Overview</span>
               <span style={menuLinkStyle} onClick={() => { navigateTo('manage-users'); toggleMenu(); }}>User Management</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('compliance'); toggleMenu(); }}>Compliance & MARINA</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('hr-staffing'); toggleMenu(); }}>HR Staffing</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('marketing'); toggleMenu(); }}>Marketing & Leads</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('course-editor'); toggleMenu(); }}>Course Management</span>
-              <span style={menuLinkStyle} onClick={() => { navigateTo('settings'); toggleMenu(); }}>System Settings</span>
             </>
           )}
 
-          {/* LOGOUT BUTTON FOR MOBILE */}
           {userType !== 'guest' && (
             <button 
               onClick={() => setShowLogoutModal(true)}
@@ -221,8 +243,8 @@ function Header({
             boxShadow: '0 25px 70px rgba(0,0,0,0.4)'
           }}>
             <div style={{ width: '90px', height: '90px', background: '#fff5f5', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 25px', fontSize: '3rem' }}>⚓</div>
-            <h2 style={{ color: '#001d3d', fontWeight: '900', fontSize: '2rem', marginBottom: '12px' }}>Fair Winds?</h2>
-            <p style={{ color: '#555', marginBottom: '35px', fontSize: '1.05rem', lineHeight: '1.6' }}>Sigurado ka bang gusto mong lumabas ng portal, <br/><span style={{ color: '#d90429', fontWeight: '800' }}>{user.name}</span>?</p>
+            <h2 style={{ color: navyBlue, fontWeight: '900', fontSize: '2rem', marginBottom: '12px' }}>Fair Winds?</h2>
+            <p style={{ color: '#555', marginBottom: '35px', fontSize: '1.05rem', lineHeight: '1.6' }}>Sigurado ka bang gusto mong lumabas ng portal, <br/><span style={{ color: '#d90429', fontWeight: '800' }}>{displayName}</span>?</p>
             <div style={{ display: 'flex', gap: '15px' }}>
               <button onClick={() => setShowLogoutModal(false)} style={{ flex: 1, padding: '18px', borderRadius: '18px', border: '2px solid #f0f0f0', background: '#fff', fontWeight: '800', cursor: 'pointer', color: '#666' }}>Stay</button>
               <button onClick={confirmLogout} style={{ flex: 1, padding: '18px', borderRadius: '18px', border: 'none', background: '#d90429', color: 'white', fontWeight: '900', cursor: 'pointer' }}>Logout</button>
